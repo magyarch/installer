@@ -1,16 +1,17 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 . gettext.sh
 
 VERSION=$(cat /version.txt)
 
 
-export TEXTDOMAINDIR=$PWD/lang
+export TEXTDOMAINDIR="$(dirname "$(readlink -f "$0")")/lang"
 export TEXTDOMAIN=ayi
 # export LANGUAGE=en_GB
 
-alias GETTEXT='gettext'
-alias EGETTEXT='eval_gettext'
+# Aliasok helyett függvények (scriptben az alias nem bomlik ki)
+GETTEXT() { gettext "$@"; }
+EGETTEXT() { eval_gettext "$@"; }
 
 echo "START LOG"
 # System check.
@@ -2297,7 +2298,19 @@ install_run() {
 
 
     echo "# $INS000"
-    reflector --verbose --country 'Hungary' -l 10 --sort rate --save /etc/pacman.d/mirrorlist
+    # Óra szinkron (rossz idő esetén az aláírások "corrupted"-ként jelennek meg)
+    timedatectl set-ntp true
+    sleep 2
+
+    # Tükrök: több ország, friss és HTTPS
+    reflector --verbose --country Hungary,Austria,Germany,Slovakia --protocol https \
+        --age 12 --latest 20 --sort rate --save /etc/pacman.d/mirrorlist \
+        || echo "reflector failed, using existing mirrorlist"
+
+    # Keyring újrainicializálás + frissítés
+    pacman-key --init
+    pacman-key --populate archlinux
+    pacman -Sy --noconfirm archlinux-keyring
     #pacman -Syy
 
     echo "10"
@@ -2311,11 +2324,17 @@ install_run() {
     echo "# $INS009"
     if [ "$kern" = "linux" ]
     then
-        pacstrap /mnt base base-devel linux linux-firmware git
+        pacstrap /mnt base base-devel linux linux-firmware git || {
+            yad --image=error --title="$TITLE" --buttons-layout=center --text="pacstrap failed"
+            exit 1
+        }
         echo "end base"
     elif [ "$kern" = "linux-lts" ]
     then
-        pacstrap /mnt base base-devel linux-lts linux-firmware git
+        pacstrap /mnt base base-devel linux-lts linux-firmware git || {
+            yad --image=error --title="$TITLE" --buttons-layout=center --text="pacstrap failed"
+            exit 1
+        }
     fi
 
     # Added repo.
