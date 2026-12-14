@@ -2297,19 +2297,7 @@ install_run() {
 
 
     echo "# $INS000"
-    # Óra szinkron (rossz idő esetén az aláírások "corrupted"-ként jelennek meg)
-    timedatectl set-ntp true
-    sleep 2
-
-    # Tükrök: több ország, friss és HTTPS
-    reflector --verbose --country Hungary,Austria,Germany,Slovakia --protocol https \
-        --age 12 --latest 20 --sort rate --save /etc/pacman.d/mirrorlist \
-        || echo "reflector failed, using existing mirrorlist"
-
-    # Keyring újrainicializálás + frissítés
-    pacman-key --init
-    pacman-key --populate archlinux
-    pacman -Sy --noconfirm archlinux-keyring
+    reflector --verbose --country 'Hungary' -l 10 --sort rate --save /etc/pacman.d/mirrorlist
     #pacman -Syy
 
     echo "10"
@@ -2323,17 +2311,11 @@ install_run() {
     echo "# $INS009"
     if [ "$kern" = "linux" ]
     then
-        pacstrap /mnt base base-devel linux linux-firmware git || {
-            yad --image=error --title="$TITLE" --buttons-layout=center --text="pacstrap failed"
-            exit 1
-        }
+        pacstrap /mnt base base-devel linux linux-firmware git
         echo "end base"
     elif [ "$kern" = "linux-lts" ]
     then
-        pacstrap /mnt base base-devel linux-lts linux-firmware git || {
-            yad --image=error --title="$TITLE" --buttons-layout=center --text="pacstrap failed"
-            exit 1
-        }
+        pacstrap /mnt base base-devel linux-lts linux-firmware git
     fi
 
     # Added repo.
@@ -2807,7 +2789,7 @@ install_run() {
             paru-bin vifm ttf-bitstream-vera ttf-font-awesome \
             ttf-dejavu ttf-jetbrains-mono-nerd nwg-look \
             unrar unzip urlscan steam lutris wine-staging  \
-            wlr-randr grim wl-clipboard"
+            slurp wlr-randr grim wl-clipboard"
 
         #arch_chroot "cd /mnt/mnt/etc/skel/.config/dmenu && make install"
         #arch_chroot "cd /mnt/mnt/etc/skel/.config/tabbed && make install"
